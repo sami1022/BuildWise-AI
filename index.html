@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description"
+    content="BuildWise AI - An intelligent, AI-powered career development platform. Analyze skills, generate personalized roadmaps, build portfolio projects, and connect with a virtual career coach.">
+  <title>BuildWise AI - AI Career Roadmap & Portfolio Builder</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Lucide Icons for beautiful design -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body>
+
+  <!-- App Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-dot"></div>
+      BuildWise <span class="gradient-text">AI</span>
+    </div>
+    <div class="header-actions">
+      <span id="active-track-badge" class="mode-badge hidden">No Active Track</span>
+      <span id="api-status-badge" class="mode-badge"
+        style="background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.3); color: #f87171;">DEMO
+        MODE</span>
+      <button class="btn btn-secondary" id="open-config-btn" title="Configure API Settings">
+        <i data-lucide="settings"></i> Configure API
+      </button>
+    </div>
+  </header>
+
+  <!-- Onboarding Screen -->
+  <div id="onboarding-screen" class="onboarding-container glass-card">
+    <div class="onboarding-title">
+      <h1>Chart Your Career with <span class="gradient-text">Gemini AI</span></h1>
+      <p>Analyze your skills gap, generate custom roadmaps, and build a stellar portfolio.</p>
+    </div>
+
+    <form id="onboarding-form">
+      <div class="form-group">
+        <label class="form-label" for="user-name">What is your name?</label>
+        <input class="form-input" type="text" id="user-name" required placeholder="Enter your name">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="target-role">Select your target career goal:</label>
+        <select class="form-select" id="target-role">
+          <option value="software-engineer">Software Engineer (Fullstack)</option>
+          <option value="data-scientist">Data Scientist</option>
+          <option value="cybersecurity-analyst">Cybersecurity Analyst</option>
+          <option value="cloud-engineer">Cloud Infrastructure Engineer</option>
+          <option value="custom">Custom Role (Requires Gemini API Key)</option>
+        </select>
+      </div>
+
+      <!-- Visible only if 'Custom' is selected -->
+      <div class="form-group hidden" id="custom-role-group">
+        <label class="form-label" for="custom-role-input">Specify target role:</label>
+        <input class="form-input" type="text" id="custom-role-input"
+          placeholder="e.g. Mobile Developer, DevOps Engineer, QA Automation">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="experience-level">Your current career stage:</label>
+        <select class="form-select" id="experience-level">
+          <option value="Beginner">Beginner (Student / No technical background)</option>
+          <option value="Intermediate">Intermediate (Transitioning / Some project experience)</option>
+          <option value="Advanced">Advanced (Professional aiming for senior ranks)</option>
+        </select>
+      </div>
+
+      <!-- Skills Selector (Prepopulated based on target role) -->
+      <div class="form-group">
+        <label class="form-label">Select skills you already possess:</label>
+        <div id="skills-checkbox-container" class="skills-selector">
+          <!-- Dynamically populated via JS -->
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="custom-skills-input">Add other skills (comma-separated):</label>
+        <input class="form-input" type="text" id="custom-skills-input" placeholder="e.g. Python, Git, Docker, Excel">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="learning-style">Preferred learning style:</label>
+        <select class="form-select" id="learning-style">
+          <option value="Practical-first">Practical-first (Building projects alongside tutorials)</option>
+          <option value="Theoretical">Theoretical (Deep dives, textbooks, official specs)</option>
+          <option value="Fast-paced">Bootcamp-style (High intensity, major topics first)</option>
+        </select>
+      </div>
+
+      <div style="text-align: right; margin-top: 30px;">
+        <button class="btn btn-primary" type="submit" id="start-onboarding-btn">
+          Generate Career Intelligence <i data-lucide="sparkles"></i>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Dashboard Screen (Initially hidden) -->
+  <div id="dashboard-screen" class="dashboard-layout hidden">
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-nav">
+        <div class="nav-item active" data-view="dashboard">
+          <i data-lucide="layout-dashboard"></i> Overview
+        </div>
+        <div class="nav-item" data-view="skill-gap">
+          <i data-lucide="bar-chart-2"></i> Skill Gap Analyzer
+        </div>
+        <div class="nav-item" data-view="roadmap">
+          <i data-lucide="map"></i> Interactive Roadmap
+        </div>
+        <div class="nav-item" data-view="projects">
+          <i data-lucide="folder-git-2"></i> Portfolio Projects
+        </div>
+        <div class="nav-item" data-view="resume">
+          <i data-lucide="file-text"></i> Resume Optimizer
+        </div>
+      </div>
+
+      <!-- User Profile Summary in Sidebar -->
+      <div class="user-profile-summary">
+        <h4 id="sidebar-user-name">John Doe</h4>
+        <p id="sidebar-user-role">Software Engineer</p>
+        <button class="btn btn-secondary" style="width: 100%; justify-content: center;" id="reset-journey-btn">
+          <i data-lucide="log-out"></i> Reset Journey
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Dynamic Content Panel -->
+    <main class="main-content">
+
+      <!-- Loader Overlay for Async Operations -->
+      <div id="panel-loader" class="loader-overlay hidden">
+        <div class="spinner"></div>
+        <p id="panel-loader-message">Consulting BuildWise AI model...</p>
+      </div>
+
+      <!-- VIEW: OVERVIEW -->
+      <div id="view-dashboard" class="view-panel">
+        <div class="view-header">
+          <div class="view-title">
+            <h2>Welcome Back, <span id="dashboard-welcome-name" class="gradient-text">Developer</span>!</h2>
+            <p>Your personalized career action board.</p>
+          </div>
+        </div>
+
+        <div class="grid-2x2">
+          <!-- Card: Roadmap Progress -->
+          <div class="glass-card dashboard-card">
+            <div class="card-header">
+              <h3>Roadmap Status</h3>
+              <i data-lucide="map-pin"></i>
+            </div>
+            <div class="card-info">
+              <p>Overall completion metrics of your custom learning paths:</p>
+              <h2 style="font-size: 2.5rem; margin: 15px 0;" class="gradient-text" id="roadmap-progress-percent">0%</h2>
+              <p id="roadmap-progress-fraction">0 of 0 modules completed</p>
+            </div>
+            <button class="btn btn-primary" onclick="window.switchView('roadmap')" style="margin-top: 15px;">
+              Resume Learning <i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+
+          <!-- Card: Skills Overview -->
+          <div class="glass-card dashboard-card">
+            <div class="card-header">
+              <h3>Skill Gaps</h3>
+              <i data-lucide="trending-up"></i>
+            </div>
+            <div class="card-info">
+              <p>Key areas requiring targeted training modules:</p>
+              <div style="margin: 15px 0;" id="dashboard-gaps-list">
+                <!-- Dynamically generated list -->
+              </div>
+            </div>
+            <button class="btn btn-secondary" onclick="window.switchView('skill-gap')">
+              View Audit Graph
+            </button>
+          </div>
+
+          <!-- Card: Portfolio Project -->
+          <div class="glass-card dashboard-card">
+            <div class="card-header">
+              <h3>Portfolio Recommendations</h3>
+              <i data-lucide="rocket"></i>
+            </div>
+            <div class="card-info">
+              <p>Top portfolio-grade engineering project recommended for your profile:</p>
+              <h4 style="margin: 12px 0 6px 0;" id="dashboard-project-name">Collaborative App</h4>
+              <p style="font-size: 0.85rem; color: var(--text-secondary);" id="dashboard-project-desc">Real-time code
+                builder for team operations.</p>
+            </div>
+            <button class="btn btn-accent" onclick="window.switchView('projects')" style="margin-top: 15px;">
+              View Project Instructions
+            </button>
+          </div>
+
+          <!-- Card: Resume Optimization -->
+          <div class="glass-card dashboard-card">
+            <div class="card-header">
+              <h3>CV Alignment</h3>
+              <i data-lucide="award"></i>
+            </div>
+            <div class="card-info">
+              <p>Align your resume text with employer expectations for target roles.</p>
+              <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 12px;">Ensure keyword densities
+                map to technical profiles.</p>
+            </div>
+            <button class="btn btn-secondary" onclick="window.switchView('resume')" style="margin-top: 15px;">
+              Audit Resume Bullet Points
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW: SKILL GAP ANALYZER -->
+      <div id="view-skill-gap" class="view-panel hidden">
+        <div class="view-header">
+          <div class="view-title">
+            <h2>Skill Gap Analyzer</h2>
+            <p>Your skills versus target role requirements. Focus efforts on gaps.</p>
+          </div>
+          <div class="mode-badge"
+            style="background: rgba(139, 92, 246, 0.1); border-color: rgba(139, 92, 246, 0.3); color: #c084fc;">
+            Role: <span id="gap-role-indicator">Software Engineer</span>
+          </div>
+        </div>
+
+        <div class="glass-card" style="padding: 24px; margin-bottom: 24px;">
+          <div style="display: flex; gap: 20px; align-items: center; font-size: 0.85rem; margin-bottom: 12px;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <div style="width: 12px; height: 12px; background: var(--accent-purple); border-radius: 2px;"></div>
+              Current Skill Level
+            </div>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <div
+                style="width: 12px; height: 12px; border: 1px dashed var(--accent-cyan); background: rgba(6, 182, 212, 0.2); border-radius: 2px;">
+              </div> Required Target Level
+            </div>
+          </div>
+          <div id="skills-gap-graph-list" class="skill-list-grid">
+            <!-- Dynamic list of skills with graphs -->
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW: ROADMAP VISUALIZER -->
+      <div id="view-roadmap" class="view-panel hidden">
+        <div class="view-header">
+          <div class="view-title">
+            <h2>Career Learning Roadmap</h2>
+            <p>Step-by-step custom curriculum designed for your learning style.</p>
+          </div>
+          <button class="btn btn-secondary" id="regenerate-roadmap-btn">
+            <i data-lucide="refresh-cw"></i> Regenerate with AI
+          </button>
+        </div>
+
+        <div class="roadmap-timeline" id="roadmap-phases-container">
+          <!-- Dynamic roadmap phases -->
+        </div>
+      </div>
+
+      <!-- VIEW: PORTFOLIO PROJECTS -->
+      <div id="view-projects" class="view-panel hidden">
+        <div class="view-header">
+          <div class="view-title">
+            <h2>Recommended Portfolio Projects</h2>
+            <p>Practical projects matching your tech stack designed to plug your knowledge gaps.</p>
+          </div>
+          <button class="btn btn-secondary" id="regenerate-projects-btn">
+            <i data-lucide="refresh-cw"></i> Refresh Project Ideas
+          </button>
+        </div>
+
+        <div class="projects-container" id="projects-list-container">
+          <!-- Dynamic list of project cards -->
+        </div>
+      </div>
+
+      <!-- VIEW: RESUME OPTIMIZER -->
+      <div id="view-resume" class="view-panel hidden">
+        <div class="view-header">
+          <div class="view-title">
+            <h2>Resume & Portfolio Optimizer</h2>
+            <p>Enter your profile copy or current resume details to benchmark against target roles.</p>
+          </div>
+        </div>
+
+        <div class="resume-optimizer-grid">
+          <div class="glass-card optimizer-panel">
+            <h3 style="margin-bottom: 12px;">Paste Resume Text</h3>
+            <textarea id="resume-text-input" class="form-textarea"
+              style="flex-grow: 1; min-height: 350px; resize: none; margin-bottom: 20px;"
+              placeholder="Paste your professional summary, work history bullets, or portfolio bio here..."></textarea>
+            <button class="btn btn-primary" id="optimize-resume-btn" style="width: 100%; justify-content: center;">
+              Optimize Bullet Points <i data-lucide="zap"></i>
+            </button>
+          </div>
+
+          <div class="glass-card optimizer-results" id="resume-results-container">
+            <div
+              style="height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--text-secondary);"
+              id="resume-placeholder-state">
+              <i data-lucide="file-check-2"
+                style="width: 48px; height: 48px; margin-bottom: 16px; color: var(--text-muted);"></i>
+              <h4>No analysis generated yet</h4>
+              <p style="font-size: 0.85rem; max-width: 300px; margin-top: 6px;">Submit your resume details to check
+                matching keyword densities.</p>
+            </div>
+
+            <div id="resume-active-results" class="hidden">
+              <div class="score-circle-container">
+                <div class="score-circle" id="resume-score">85</div>
+                <div>
+                  <h4 style="font-size: 1.1rem;">Overall Profile Alignment</h4>
+                  <p style="font-size: 0.85rem; color: var(--text-secondary);">Optimized for <span
+                      id="resume-target-role-label" class="gradient-text">Software Engineer</span></p>
+                </div>
+              </div>
+
+              <div class="critique-box">
+                <h5>AI Constructive Feedback</h5>
+                <p id="resume-critique">Loading analysis feedback details...</p>
+              </div>
+
+              <div style="margin-bottom: 20px;">
+                <h5 style="margin-bottom: 8px;">Key Technical Strengths Identified</h5>
+                <div id="resume-strengths-tags" style="display: flex; flex-wrap: wrap; gap: 6px;">
+                  <!-- Tags -->
+                </div>
+              </div>
+
+              <div style="margin-bottom: 20px;">
+                <h5 style="margin-bottom: 8px; color: #f87171;">Key Skill/Keyword Gaps</h5>
+                <div id="resume-gaps-tags" style="display: flex; flex-wrap: wrap; gap: 6px;">
+                  <!-- Tags -->
+                </div>
+              </div>
+
+              <div class="result-bullets">
+                <h5>Suggested Resume Bullet Improvements</h5>
+                <ul id="resume-bullets-list">
+                  <!-- Bullet list items -->
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- FLOATING CHAT COMPANION WIDGET -->
+  <div class="chat-widget">
+    <button class="chat-trigger" id="chat-toggle-btn">
+      <i data-lucide="message-square" id="chat-icon-msg"></i>
+      <i data-lucide="x" id="chat-icon-close" class="hidden"></i>
+    </button>
+
+    <div class="glass-card chat-window closed" id="chat-window-el">
+      <div class="chat-header">
+        <div class="chat-avatar">BW</div>
+        <div class="chat-header-info">
+          <h4>Career Companion</h4>
+          <span>Powered by Gemini</span>
+        </div>
+      </div>
+
+      <div class="chat-messages" id="chat-messages-container">
+        <div class="chat-message bot">
+          Hello! I am your BuildWise AI companion. Ask me any career planning, technical learning, or interview
+          questions. I am fully aware of your target path!
+        </div>
+      </div>
+
+      <div class="chat-input-area">
+        <input type="text" class="chat-input" id="chat-input-field" placeholder="Ask a career question...">
+        <button class="chat-send" id="chat-send-btn">
+          <i data-lucide="send" style="width: 16px; height: 16px;"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIGURATION SETTINGS MODAL -->
+  <div class="modal-overlay hidden" id="config-modal">
+    <div class="glass-card modal-content">
+      <div class="modal-header">
+        <h3>Gemini API Settings</h3>
+        <button class="modal-close" id="close-config-btn">&times;</button>
+      </div>
+      <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.4;">
+        Provide your Gemini API key to unlock personalized dynamic roadmaps, project builders, and chatbot assistance
+        tailored to any custom career.
+      </p>
+
+      <div class="form-group">
+        <label class="form-label" for="api-key-input">Gemini API Key</label>
+        <input type="password" id="api-key-input" class="form-input"
+          placeholder="Paste your API key here (starts with AIza...)">
+        <span style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; display: block;">
+          Your key is saved locally in your browser's Local Storage.
+        </span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="api-model-select">Gemini Model</label>
+        <select id="api-model-select" class="form-select">
+          <option value="gemini-1.5-flash">Gemini 1.5 Flash (Fast & Lightweight - Recommended)</option>
+          <option value="gemini-1.5-pro">Gemini 1.5 Pro (Highly Detailed & In-depth)</option>
+        </select>
+      </div>
+
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+        <button class="btn btn-secondary" id="clear-api-key-btn">Reset to Demo</button>
+        <button class="btn btn-primary" id="save-config-btn">Save API Configuration</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Script Imports -->
+  <script src="demoData.js"></script>
+  <script src="gemini.js"></script>
+  <script src="app.js"></script>
+</body>
+
+</html>
